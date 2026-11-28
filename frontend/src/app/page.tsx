@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { getTokenFromUrl, clearTokenFromUrl } from "@/lib/auth-token.mjs";
 import Image from "next/image";
 import { useLanguage } from "@/lib/language";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
@@ -233,23 +232,17 @@ export default function HomePage() {
   }, [shouldLoadDemoVideo]);
 
   useEffect(() => {
-    const tokenFromUrl = getTokenFromUrl(window.location.search);
+    const url = new URL(window.location.href);
+    const tokenFromUrl = url.searchParams.get("token");
 
-    const handleAuth = async () => {
-      if (tokenFromUrl) {
-        await completeSocialLogin(tokenFromUrl);
-        const nextPath = clearTokenFromUrl(window.location.href);
-        window.history.replaceState({}, "", nextPath);
-        router.push("/dashboard");
-        return;
-      }
+    if (tokenFromUrl) {
+      router.replace(`/dashboard?token=${encodeURIComponent(tokenFromUrl)}`);
+      return;
+    }
 
-      init();
-      setChecked(true);
-    };
-
-    void handleAuth();
-  }, [completeSocialLogin, init]);
+    init();
+    setChecked(true);
+  }, [init, router]);
 
   useEffect(() => {
     if (checked && isAuthenticated) {
