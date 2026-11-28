@@ -40,49 +40,18 @@ export function SocialAuthButtons({ className = "", onSelect }: SocialAuthButton
   const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null);
   const [connectionError, setConnectionError] = useState(false);
 
-  const handleSelect = async (provider: SocialProvider) => {
+  const handleSelect = (provider: SocialProvider) => {
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "https://saas-facturation-backend-hb6b.onrender.com/api";
-    const backendUrl = new URL(apiBaseUrl);
 
     setPendingProvider(provider);
     setConnectionError(false);
 
-    try {
-      let backendReady = false;
-      const prewarmDeadline = Date.now() + 60_000;
-
-      while (!backendReady && Date.now() < prewarmDeadline) {
-        try {
-          const response = await fetch(backendUrl.origin, {
-            cache: "no-store",
-            signal: AbortSignal.timeout(Math.min(8000, prewarmDeadline - Date.now())),
-          });
-          backendReady = response.ok;
-        } catch {
-          backendReady = false;
-        }
-
-        if (!backendReady) {
-          const delay = Math.min(1500, prewarmDeadline - Date.now());
-          if (delay > 0) {
-            await new Promise((resolve) => setTimeout(resolve, delay));
-          }
-        }
-      }
-
-      if (!backendReady) {
-        throw new Error("Le serveur de connexion est momentanément indisponible.");
-      }
-
-      if (onSelect) {
-        await onSelect(provider);
-      } else {
-        window.location.href = `${apiBaseUrl}/auth/${provider}`;
-      }
-    } catch {
-      setPendingProvider(null);
-      setConnectionError(true);
+    if (onSelect) {
+      void onSelect(provider);
+      return;
     }
+
+    window.location.href = `${apiBaseUrl}/auth/${provider}`;
   };
 
   return (
