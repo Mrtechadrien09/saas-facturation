@@ -39,8 +39,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 text-white">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(59,130,246,0.16),_transparent_42%)]" />
+        <div className="relative flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-5 py-3 shadow-2xl backdrop-blur-md">
+          <Loader2 className="h-5 w-5 animate-spin text-[#C9A227]" />
+          <span className="text-sm font-medium">Connexion sécurisée</span>
+        </div>
       </div>
     );
   }
