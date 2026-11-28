@@ -6,17 +6,30 @@ import { useAuth } from "@/hooks/use-auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { Loader2 } from "lucide-react";
+import { getTokenFromUrl } from "@/lib/auth-token.mjs";
 
 export const dynamic = "force-dynamic";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { isAuthenticated, init } = useAuth();
+  const { isAuthenticated, init, completeSocialLogin } = useAuth();
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
+    const token = getTokenFromUrl(window.location.search);
+
+    if (token) {
+      void completeSocialLogin(token).finally(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("token");
+        window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+        setChecking(false);
+      });
+      return;
+    }
+
     init();
     setChecking(false);
-  }, [init]);
+  }, [completeSocialLogin, init]);
 
   useEffect(() => {
     if (!checking && !isAuthenticated) {
