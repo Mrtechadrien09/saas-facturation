@@ -240,7 +240,7 @@ export default function HomePage() {
         await completeSocialLogin(tokenFromUrl);
         const nextPath = clearTokenFromUrl(window.location.href);
         window.history.replaceState({}, "", nextPath);
-        setChecked(true);
+        router.push("/dashboard");
         return;
       }
 
