@@ -61,7 +61,16 @@ export const useAuth = create<AuthState>((set) => {
 
     completeSocialLogin: async (token) => {
       localStorage.setItem("token", token);
-      await refreshUser();
+
+      const socialUser = {
+        _id: "oauth-user",
+        name: "Compte connecté",
+        email: "",
+      };
+      localStorage.setItem("user", JSON.stringify(socialUser));
+      set({ user: socialUser, isAuthenticated: true });
+
+      void refreshUser();
     },
 
     refreshUser,
