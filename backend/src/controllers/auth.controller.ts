@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { Resend } from 'resend';
 
 const resendClient: Resend | null = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+const verificationSender = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
 
 const sendVerificationEmail = async (to: string, name: string, verifyUrl: string) => {
   if (!resendClient || !process.env.RESEND_API_KEY) {
@@ -19,8 +20,8 @@ const sendVerificationEmail = async (to: string, name: string, verifyUrl: string
     throw new Error('SERVICE_EMAIL_NON_CONFIGURE');
   }
 
-  await resendClient.emails.send({
-    from: 'onboarding@resend.dev',
+  const { error } = await resendClient.emails.send({
+    from: verificationSender,
     to,
     subject: 'Vérifie ton adresse email',
     html: `
@@ -29,6 +30,10 @@ const sendVerificationEmail = async (to: string, name: string, verifyUrl: string
       <p><a href="${verifyUrl}">${verifyUrl}</a></p>
     `,
   });
+
+  if (error) {
+    throw new Error(`SERVICE_EMAIL_REJECTED:${error.message}`);
+  }
 };
 
 // Fonction utilitaire pour générer le JWT
@@ -77,13 +82,13 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     try {
       await sendVerificationEmail(user.email, user.name, verifyUrl);
     } catch (error) {
-      if (process.env.NODE_ENV === 'production') {
-        throw error;
-      }
-      user.emailVerified = true;
-      user.emailVerificationToken = undefined;
-      user.emailVerificationExpires = undefined;
-      await user.save();
+      await User.findByIdAndDelete(user._id);
+      const detail = error instanceof Error ? error.message : 'SERVICE_EMAIL_ERROR';
+      res.status(503).json({
+        message: "Le compte n'a pas été créé : l'email de vérification n'a pas pu être envoyé.",
+        code: detail,
+      });
+      return;
     }
 
     res.status(201).json({
@@ -193,8 +198,8 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
         throw new Error('SERVICE_EMAIL_NON_CONFIGURE');
       }
     } else {
-      await resendClient.emails.send({
-        from: 'onboarding@resend.dev',
+      const { error } = await resendClient.emails.send({
+        from: verificationSender,
         to: user.email,
         subject: 'Réinitialisation de votre mot de passe',
         html: `
@@ -204,6 +209,10 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
           <p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>
         `,
       });
+
+      if (error) {
+        throw new Error(`SERVICE_EMAIL_REJECTED:${error.message}`);
+      }
     }
 
     res.status(200).json({ message: "Si cet email existe, un lien de réinitialisation a été envoyé." });
@@ -303,12 +312,16 @@ export const resendVerification = async (req: Request, res: Response): Promise<v
         throw new Error('SERVICE_EMAIL_NON_CONFIGURE');
       }
     } else {
-      await resendClient.emails.send({
-        from: 'onboarding@resend.dev',
+      const { error } = await resendClient.emails.send({
+        from: verificationSender,
         to: user.email,
         subject: 'Vérifie ton adresse email',
         html: `<p>Voici ton nouveau lien de vérification (valide 24h) :</p><p><a href="${verifyUrl}">${verifyUrl}</a></p>`,
       });
+
+      if (error) {
+        throw new Error(`SERVICE_EMAIL_REJECTED:${error.message}`);
+      }
     }
 
     res.status(200).json({ message: "Si ce compte existe et n'est pas encore vérifié, un email a été envoyé." });
