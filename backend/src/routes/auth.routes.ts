@@ -29,7 +29,7 @@ router.get('/google/callback',
 
     const token = generateToken(user._id.toString());
 
-    res.redirect(`${process.env.FRONTEND_URL || 'https://saas-facturation-ivory.vercel.app'}?token=${token}`);
+    res.redirect(`${process.env.FRONTEND_URL || 'https://saas-facturation-ivory.vercel.app'}/dashboard?token=${encodeURIComponent(token)}`);
   }
 );
 
@@ -47,7 +47,7 @@ router.get('/github/callback',
 
     const token = generateToken(user._id.toString());
 
-    res.redirect(`${process.env.FRONTEND_URL || 'https://saas-facturation-ivory.vercel.app'}?token=${token}`);
+    res.redirect(`${process.env.FRONTEND_URL || 'https://saas-facturation-ivory.vercel.app'}/dashboard?token=${encodeURIComponent(token)}`);
   }
 );
 
